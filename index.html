@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Messenger Wrapped</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.15), transparent 45%),
+        #07090f;
+      color: #f9fafb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* Ekran startowy */
+    .setup-box {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(20, 24, 36, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 26px;
+      padding: 28px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 0%, #c4b5fd 60%, #f9a8d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sub { margin: 0 0 20px; color: #9ca3af; line-height: 1.5; font-size: 14px; }
+    .dropzone {
+      border: 2px dashed rgba(129, 140, 248, 0.45);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      background: rgba(14, 17, 26, 0.85);
+      margin-bottom: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+    .dropzone:hover {
+      border-color: #818cf8;
+      transform: translateY(-1px);
+    }
+    .dropzone.drag-over {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      transform: scale(1.01);
+    }
+    .drop-hint {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .text-input {
+      width: 100%;
+      background: #0e111a;
+      border: 1px solid #2d364d;
+      color: #f9fafb;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s ease;
+    }
+    .text-input:focus {
+      outline: none;
+      border-color: #818cf8;
+    }
+    button {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: #fff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+    button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .start-btn {
+      width: 100%;
+      margin-top: 10px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      padding: 14px;
+      font-size: 15px;
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25);
+    }
+    .preview {
+      margin-top: 14px;
+      background: #0e111a;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 13px;
+      color: #d1d5db;
+      line-height: 1.65;
+      display: none;
+    }
+    .badge-mode {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(129, 140, 248, 0.2);
+      color: #c7d2fe;
+      border: 1px solid rgba(165, 180, 252, 0.25);
+    }
+
+    /* Widok Wrapped */
+    .wrapped-screen {
+      display: none;
+      width: 100%;
+      max-width: 450px;
+      min-height: 88vh;
+      max-height: 890px;
+      border-radius: 30px;
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      transition: background 0.45s ease;
+    }
+    .wrapped-screen::before {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background: radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.22), transparent 45%),
+                  radial-gradient(circle at 85% 90%, rgba(0, 0, 0, 0.28), transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .top-fixed {
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .progress-bar {
+      display: flex;
+      gap: 4px;
+    }
+    .progress-seg {
+      flex: 1;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.24);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+      transition: width 0.25s ease;
+    }
+    .progress-seg.done .progress-fill { width: 100%; }
+    .progress-seg.active .progress-fill { width: 100%; }
+
+    .tag-fixed {
+      align-self: flex-start;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .slide-content {
+      z-index: 2;
+      margin: auto 0;
+      padding: 8px 0;
+      overflow-y: auto;
+      max-height: 67vh;
+      scrollbar-width: none;
+    }
+    .slide-content::-webkit-scrollbar { display: none; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-anim {
+      animation: slideIn 0.26s ease;
+    }
+
+    .hero-kicker {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.84);
+      margin-bottom: 4px;
+    }
+    .big-num {
+      font-size: 46px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.04;
+      margin: 2px 0 10px;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+    }
+    .slide-title {
+      font-size: 21px;
+      font-weight: 750;
+      margin: 0 0 8px;
+      line-height: 1.22;
+      letter-spacing: -0.01em;
+    }
+    .slide-desc {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: rgba(255, 255, 255, 0.92);
+      margin: 0;
+    }
+    .section-label {
+      margin-top: 14px;
+      margin-bottom: 6px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.8);
+      font-weight: 700;
+    }
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .stat-row {
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 13px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .stat-row strong { text-align: right; }
+
+    /* Tabelka emotek 1-na-1 (3 kolumny: Osoba A | Emotka | Osoba B) */
+    .emoji-compare-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 6px;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+    .emoji-compare-table th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.82);
+      font-weight: 700;
+      padding: 2px 6px;
+      text-align: center;
+    }
+    .emoji-compare-table td {
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 9px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .emoji-compare-table td:first-child {
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px 0 0 12px;
+      font-weight: 700;
+      width: 28%;
+    }
+    .emoji-compare-table td:nth-child(2) {
+      width: 44%;
+    }
+    .emoji-compare-table td:last-child {
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 0 12px 12px 0;
+      font-weight: 700;
+      width: 28%;
+    }
+    .em-sub {
+      display: block;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.72);
+      font-weight: 500;
+    }
+
+    /* Karty wizualizacji wewnątrz slajdów */
+    .viz-card {
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 13px;
+      margin-top: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .viz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .viz-title {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Wykres 12 miesięcy */
+    .year-bars {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 5px;
+      align-items: end;
+      height: 118px;
+      padding-top: 8px;
+    }
+    .mbar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .mbar-val {
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-bottom: 3px;
+    }
+    .mbar-fill {
+      width: 100%;
+      min-height: 2px;
+      border-radius: 5px 5px 2px 2px;
+      background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.65) 100%);
+      box-shadow: 0 2px 8px rgba(255, 255, 255, 0.25);
+    }
+    .mbar-label {
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    /* Heatmapa kafelkowa dopasowana do szerokości slajdu */
+    .heatmap-fit {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 1fr);
+      gap: 2px;
+      width: 100%;
+      height: 94px;
+    }
+    .hm-cell-fit {
+      width: 100%;
+      height: 100%;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.11);
+    }
+    .hm-legend {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 8px;
+    }
+    .hm-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Zegar 24h (SVG) */
+    .clock-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2px 0;
+    }
+    .clock-box svg {
+      width: 214px;
+      height: 214px;
+      overflow: visible;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.25));
+    }
+
+    .controls {
+      display: flex;
+      gap: 5px;
+      z-index: 3;
+      margin-top: 8px;
+    }
+    .controls button {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 13px;
+      padding: 10px 6px;
+      font-size: 11.5px;
+    }
+    .controls button.download-btn {
+      background: rgba(255, 255, 255, 0.92);
+      color: #090b10;
+      font-weight: 700;
+      border-color: #ffffff;
+    }
+    .controls button:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .tap-left, .tap-right {
+      position: absolute;
+      top: 68px;
+      bottom: 66px;
+      width: 13%;
+      z-index: 1;
+      cursor: pointer;
+    }
+    .tap-left { left: 0; }
+    .tap-right { right: 0; }
+  </style>
+</head>
+<body>
+  <div id="setupScreen" class="setup-box">
+    <h1>Messenger Wrapped</h1>
+    <p class="sub">Wybierz lub przeciągnij pliki <code>message_*.json</code> z folderu rozmowy 1-na-1 lub grupowej. Wszystko liczy się lokalnie w przeglądarce.</p>
+
+    <div id="dropzone" class="dropzone">
+      <input id="fileInput" type="file" accept=".json" multiple hidden />
+      <button id="pickBtn" type="button">Wybierz pliki JSON</button>
+      <p class="drop-hint">lub przeciągnij i upuść pliki <code>.json</code> tutaj</p>
+    </div>
+
+    <label class="field-label" for="customPhrasesInput">Własne słowa i frazy do policzenia (oddzielone przecinkiem)</label>
+    <input
+      id="customPhrasesInput"
+      class="text-input"
+      type="text"
+      value="zaraz, jutro, nie wiem, spoko, w sumie"
+      placeholder="np. zaraz, jutro, nie wiem, spoko"
+    />
+
+    <div id="previewBox" class="preview"></div>
+    <button id="openWrappedBtn" class="start-btn" type="button" style="display:none;">Pokaż Wrapped</button>
+  </div>
+
+  <div id="wrappedScreen" class="wrapped-screen">
+    <div class="top-fixed">
+      <div id="progressBar" class="progress-bar"></div>
+      <div id="fixedTag" class="tag-fixed"></div>
+    </div>
+
+    <div id="tapLeft" class="tap-left" title="Poprzedni slajd"></div>
+    <div id="tapRight" class="tap-right" title="Następny slajd"></div>
+
+    <div id="slideContent" class="slide-content"></div>
+
+    <div class="controls">
+      <button id="prevBtn" type="button">←</button>
+      <button id="downloadPngBtn" class="download-btn" type="button">PNG</button>
+      <button id="downloadAllBtn" class="download-btn" type="button">Wszystkie</button>
+      <button id="backSetupBtn" type="button">Plik</button>
+      <button id="nextBtn" type="button">→</button>
+    </div>
+  </div>
+
+  <script>
+    const STOPWORDS = new Set([
+      "i", "w", "we", "na", "z", "ze", "do", "od", "po", "za", "o", "u", "że",
+      "to", "ta", "ten", "te", "tym", "tą", "nie", "się", "sie", "jak", "ale", "a",
+      "czy", "co", "coś", "cos", "już", "juz", "też", "tez", "tylko", "jeszcze", "bo",
+      "by", "być", "jest", "są", "sa", "był", "byla", "była", "bylo", "było", "ma",
+      "mam", "masz", "mnie", "mi", "mną", "mna", "ja", "mój", "moj", "moja", "moje",
+      "ty", "cię", "cie", "twój", "twoj", "twoja", "twoje",
+      "on", "ona", "ono", "oni", "one", "go", "jej", "ich", "nam", "wam", "im",
+      "dla", "przy", "nad", "pod", "przed", "bez", "aż", "az", "gdy", "kiedy", "gdzie",
+      "który", "ktora", "która", "ktore", "które", "ok", "okej", "xd", "xdd", "aha", "no", "nom"
+    ]);
+
+    const SLIDE_GRADIENTS = [
+      ["#4f46e5", "#9333ea"],
+      ["#0f766e", "#2563eb"],
+      ["#be185d", "#ea580c"],
+      ["#7c3aed", "#db2777"],
+      ["#059669", "#0891b2"],
+      ["#2563eb", "#7c3aed"],
+      ["#c026d3", "#4f46e5"],
+      ["#b45309", "#e11d48"],
+      ["#4338ca", "#c026d3"],
+      ["#0369a1", "#4f46e5"],
+      ["#065f46", "#1d4ed8"],
+      ["#581c87", "#be185d"]
+    ];
+
+    const XD_WORD_REGEX = /\b(?:x+d+|xd+[x]*)\b/gi;
+
+    const HEART_SYMBOLS = [
+      "❤️‍🔥", "❤️‍🩹", "❤️",
+      "<3", "♥", "♡",
+      "❤", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "🩷", "🩵", "🩶",
+      "💕", "💞", "💓", "💗", "💖", "💘", "💝", "💟",
+      "😍", "🥰", "😘", "😻"
+    ];
+
+    function isPollPlaceholderMessage(text) {
+      if (!text) return false;
+      const normalized = text.toLowerCase().trim();
+      return (
+        normalized.startsWith("ta ankieta nie jest ju") ||
+        normalized.startsWith("ta ankieta jest ju") ||
+        normalized.includes("ankieta nie jest już dostępna") ||
+        normalized.includes("ankieta nie jest juz dostepna")
+      );
+    }
+
+    function isSystemEventMessage(msgOrText) {
+      if (typeof msgOrText === "object" && msgOrText !== null) {
+        if (msgOrText.isCallEvent) return true;
+        if (Array.isArray(msgOrText.rawUsers) && msgOrText.rawUsers.length > 0 && msgOrText.hasActionKeywords) {
+          return true;
+        }
+        return isSystemEventMessage(msgOrText.content || "");
+      }
+      const text = String(msgOrText || "").toLowerCase().trim();
+      if (!text) return false;
+
+      const systemPatterns = [
+        "rozpoczął rozmowę wideo",
+        "rozpoczęła rozmowę wideo",
+        "rozpoczęto rozmowę wideo",
+        "rozpoczął połączenie",
+        "rozpoczęła połączenie",
+        "rozpoczęto połączenie",
+        "połączenie wideo zakończyło się",
+        "rozmowa wideo zakończyła się",
+        "połączenie zakończyło się",
+        "nieodebrane połączenie",
+        "nieodebrana rozmowa wideo",
+        "started a video chat",
+        "started a call",
+        "video chat ended",
+        "call ended",
+        "missed call",
+        "missed video chat",
+        "ustawił pseudonim",
+        "ustawiła pseudonim",
+        "ustawiono pseudonim",
+        "zmienił pseudonim",
+        "zmieniła pseudonim",
+        "zmieniono pseudonim",
+        "usuwa pseudonim",
+        "usunął pseudonim",
+        "usunęła pseudonim",
+        "set nickname",
+        "changed nickname",
+        "cleared nickname",
+        "zmienił zdjęcie grupy",
+        "zmieniła zdjęcie grupy",
+        "zmieniono zdjęcie grupy",
+        "usunął zdjęcie grupy",
+        "usunęła zdjęcie grupy",
+        "zmienił nazwę grupy",
+        "zmieniła nazwę grupy",
+        "zmieniono nazwę grupy",
+        "nazwał grupę",
+        "nazwała grupę",
+        "zmienił emoji",
+        "zmieniła emoji",
+        "zmieniono emoji",
+        "zmienił motyw",
+        "zmieniła motyw",
+        "zmieniono motyw",
+        "changed the group photo",
+        "changed the chat name",
+        "named the group",
+        "set the chat emoji",
+        "changed the theme",
+        "dodał do grupy",
+        "dodała do grupy",
+        "dodano do grupy",
+        "opuścił grupę",
+        "opuściła grupę",
+        "usunął z grupy",
+        "usunęła z grupy",
+        "utworzył grupę",
+        "utworzyła grupę",
+        "utworzono grupę",
+        "nadano status administratora",
+        "added to the group",
+        "left the group",
+        "removed from the group",
+        "created the group",
+        "szybka reakcja"
+      ];
+
+      return systemPatterns.some(pat => text.includes(pat));
+    }
+
+    function fixMetaEncoding(str) {
+      if (!str || typeof str !== "string") return "";
+      if (!/[\u0080-\u00ff]/.test(str)) return str;
+      try {
+        const bytes = new Uint8Array([...str].map(ch => ch.charCodeAt(0)));
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch {
+        return str;
+      }
+    }
+
+    function slugifyFilenamePart(str) {
+      return String(str || "rozmowa")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/ł/g, "l")
+        .replace(/Ł/g, "L")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "rozmowa";
+    }
+
+    function formatDatePL(ts) {
+      return new Date(ts).toLocaleDateString("pl-PL", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms <= 0) return "brak";
+      const secs = Math.round(ms / 1000);
+      if (secs < 60) return `${secs} s`;
+      const mins = Math.round(ms / 60000);
+      if (mins < 60) return `${mins} min`;
+      const hours = (ms / 3600000).toFixed(1).replace(".", ",");
+      if (hours < 48) return `${hours} godz.`;
+      const days = Math.round(ms / 86400000);
+      return `${days} dni`;
+    }
+
+    function trimmedAverage(arr, trimFractionEachSide = 0.1) {
+      if (!arr || !arr.length) return 0;
+      const sorted = [...arr].sort((a, b) => a - b);
+      let slice = sorted;
+      if (sorted.length >= 10) {
+        const cut = Math.floor(sorted.length * trimFractionEachSide);
+        if (cut * 2 < sorted.length) {
+          slice = sorted.slice(cut, sorted.length - cut);
+        }
+      }
+      return slice.reduce((a, b) => a + b, 0) / slice.length;
+    }
+
+    function topEntries(map, limit = 5) {
+      return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
+    }
+
+    function extractHeartsFromText(text, heartVariantCounts) {
+      if (!text) return 0;
+      let remaining = text;
+      let total = 0;
+
+      for (const sym of HEART_SYMBOLS) {
+        if (!sym || !remaining.includes(sym)) continue;
+        const parts = remaining.split(sym);
+        const count = parts.length - 1;
+        if (count > 0) {
+          total += count;
+          heartVariantCounts.set(sym, (heartVariantCounts.get(sym) || 0) + count);
+          remaining = parts.join(" ");
+        }
+      }
+      return total;
+    }
+
+    function matchHeartSymbol(reactionStr) {
+      if (!reactionStr) return null;
+      for (const sym of HEART_SYMBOLS) {
+        if (reactionStr.includes(sym)) return sym;
+      }
+      return null;
+    }
+
+    function countPhraseOccurrences(lowerText, phraseLower) {
+      if (!lowerText || !phraseLower) return 0;
+      let count = 0;
+      let idx = 0;
+      while ((idx = lowerText.indexOf(phraseLower, idx)) !== -1) {
+        count++;
+        idx += phraseLower.length;
+      }
+      return count;
+    }
+
+    function computeMaxStreak(dayCounts) {
+      const sortedDays = [...dayCounts.keys()].sort();
+      if (!sortedDays.length) return { days: 0, range: "" };
+
+      let bestLen = 1;
+      let bestStart = sortedDays[0];
+      let bestEnd = sortedDays[0];
+
+      let curLen = 1;
+      let curStart = sortedDays[0];
+      const ONE_DAY_MS = 86400000;
+
+      for (let i = 1; i < sortedDays.length; i++) {
+        const prevDate = new Date(sortedDays[i - 1] + "T00:00:00Z").getTime();
+        const curDate = new Date(sortedDays[i] + "T00:00:00Z").getTime();
+        const diffDays = Math.round((curDate - prevDate) / ONE_DAY_MS);
+
+        if (diffDays === 1) {
+          curLen++;
+        } else {
+          curLen = 1;
+          curStart = sortedDays[i];
+        }
+
+        if (curLen > bestLen) {
+          bestLen = curLen;
+          bestStart = curStart;
+          bestEnd = sortedDays[i];
+        }
+      }
+
+      const range = bestLen > 1
+        ? `${formatDatePL(new Date(bestStart + "T12:00:00").getTime())} – ${formatDatePL(new Date(bestEnd + "T12:00:00").getTime())}`
+        : "";
+
+      return { days: bestLen, range };
+    }
+
+    function analyzeMessages(messages, headerParticipants, threadTitle, customPhrasesRaw) {
+      const textMsgs = messages.filter(m => !m.isUnsent && m.content.trim().length > 0 && m.timestamp > 0);
+      const participants = [...new Set([
+        ...headerParticipants,
+        ...textMsgs.map(m => m.sender)
+      ])];
+      const isGroup = participants.length > 2;
+
+      const customPhrases = [...new Set(
+        (customPhrasesRaw || "")
+          .split(",")
+          .map(p => p.trim().toLowerCase())
+          .filter(p => p.length > 0)
+      )];
+
+      const msgCountByPerson = new Map();
+      const charCountByPerson = new Map();
+      const shortMsgByPerson = new Map();
+      const longMsgByPerson = new Map();
+      const triplePlusByPerson = new Map();
+      const startersCount = new Map();
+      const liveReplyByPerson = new Map();
+      const openerReplyByPerson = new Map();
+      const reactionsGivenByPerson = new Map();
+
+      const xdCountByPerson = new Map();
+      const heartCountByPerson = new Map();
+      const xdVariantCounts = new Map();
+      const heartVariantCounts = new Map();
+
+      const emojiTotalMap = new Map();
+      const emojiReactionMap = new Map();
+      const emojiByPersonMap = new Map();
+
+      function recordEmojiStat(emKey, person, isReaction) {
+        emojiTotalMap.set(emKey, (emojiTotalMap.get(emKey) || 0) + 1);
+        if (isReaction) {
+          emojiReactionMap.set(emKey, (emojiReactionMap.get(emKey) || 0) + 1);
+        }
+        if (person) {
+          if (!emojiByPersonMap.has(emKey)) emojiByPersonMap.set(emKey, new Map());
+          const pMap = emojiByPersonMap.get(emKey);
+          pMap.set(person, (pMap.get(person) || 0) + 1);
+        }
+      }
+
+      const customPhraseTotals = new Map();
+      const customPhraseByPerson = new Map();
+      customPhrases.forEach(ph => {
+        customPhraseTotals.set(ph, 0);
+        customPhraseByPerson.set(ph, new Map());
+      });
+
+      const allLiveReplies = [];
+      const allOpenerReplies = [];
+
+      const hourCounts = new Array(24).fill(0);
+      const weekdayCounts = new Array(7).fill(0);
+      const monthCounts = new Array(12).fill(0);
+      const dayCounts = new Map();
+      const wordCounts = new Map();
+      const reactionCounts = new Map();
+
+      participants.forEach(p => {
+        msgCountByPerson.set(p, 0);
+        charCountByPerson.set(p, 0);
+        shortMsgByPerson.set(p, 0);
+        longMsgByPerson.set(p, 0);
+        triplePlusByPerson.set(p, 0);
+        startersCount.set(p, 0);
+        liveReplyByPerson.set(p, []);
+        openerReplyByPerson.set(p, []);
+        reactionsGivenByPerson.set(p, 0);
+        xdCountByPerson.set(p, 0);
+        heartCountByPerson.set(p, 0);
+        customPhrases.forEach(ph => customPhraseByPerson.get(ph).set(p, 0));
+      });
+
+      let totalWords = 0;
+      let totalChars = 0;
+      let nightMsgs = 0;
+      let maxGapMs = 0;
+      let xdTotal = 0;
+      let heartTotal = 0;
+      let shortTotal = 0;
+      let longTotal = 0;
+      let triplePlusTotal = 0;
+      let longestMsg = null;
+
+      let streakSender = null;
+      let streakCount = 0;
+      let countedTripleForCurrentRun = false;
+
+      const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+      const ONE_HOUR_MS = 60 * 60 * 1000;
+      const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+      const emojiRegex = /\p{Extended_Pictographic}/gu;
+
+      let pendingOpener = null;
+
+      for (let i = 0; i < textMsgs.length; i++) {
+        const cur = textMsgs[i];
+        const prev = i > 0 ? textMsgs[i - 1] : null;
+        const d = new Date(cur.timestamp);
+        const hour = d.getHours();
+        const weekday = d.getDay();
+        const mIdx = d.getMonth();
+        const year = d.getFullYear();
+        const month = String(mIdx + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const dayKey = `${year}-${month}-${day}`;
+
+        const trimmed = cur.content.trim();
+        const len = trimmed.length;
+        const msgWords = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+
+        totalChars += len;
+        totalWords += msgWords;
+
+        msgCountByPerson.set(cur.sender, (msgCountByPerson.get(cur.sender) || 0) + 1);
+        charCountByPerson.set(cur.sender, (charCountByPerson.get(cur.sender) || 0) + len);
+
+        if (!longestMsg || len > longestMsg.chars) {
+          longestMsg = {
+            sender: cur.sender,
+            chars: len,
+            words: msgWords,
+            dateText: formatDatePL(cur.timestamp)
+          };
+        }
+
+        if (len <= 10) {
+          shortTotal++;
+          shortMsgByPerson.set(cur.sender, (shortMsgByPerson.get(cur.sender) || 0) + 1);
+        }
+        if (len >= 100) {
+          longTotal++;
+          longMsgByPerson.set(cur.sender, (longMsgByPerson.get(cur.sender) || 0) + 1);
+        }
+
+        if (cur.sender === streakSender) {
+          streakCount++;
+        } else {
+          streakSender = cur.sender;
+          streakCount = 1;
+          countedTripleForCurrentRun = false;
+        }
+        if (streakCount >= 3 && !countedTripleForCurrentRun) {
+          triplePlusTotal++;
+          triplePlusByPerson.set(cur.sender, (triplePlusByPerson.get(cur.sender) || 0) + 1);
+          countedTripleForCurrentRun = true;
+        }
+
+        hourCounts[hour]++;
+        weekdayCounts[weekday]++;
+        monthCounts[mIdx]++;
+        if (hour >= 0 && hour <= 4) nightMsgs++;
+
+        dayCounts.set(dayKey, (dayCounts.get(dayKey) || 0) + 1);
+
+        if (!prev) {
+          startersCount.set(cur.sender, (startersCount.get(cur.sender) || 0) + 1);
+          pendingOpener = { sender: cur.sender, timestamp: cur.timestamp, answered: false };
+        } else {
+          const gap = cur.timestamp - prev.timestamp;
+          if (gap > maxGapMs) maxGapMs = gap;
+
+          if (gap >= SIX_HOURS_MS) {
+            startersCount.set(cur.sender, (startersCount.get(cur.sender) || 0) + 1);
+            pendingOpener = { sender: cur.sender, timestamp: cur.timestamp, answered: false };
+          } else {
+            if (pendingOpener && !pendingOpener.answered && cur.sender !== pendingOpener.sender) {
+              const openerWait = cur.timestamp - pendingOpener.timestamp;
+              if (openerWait > 0 && openerWait <= TWENTY_FOUR_HOURS_MS) {
+                allOpenerReplies.push(openerWait);
+                const arr = openerReplyByPerson.get(cur.sender) || [];
+                arr.push(openerWait);
+                openerReplyByPerson.set(cur.sender, arr);
+              }
+              pendingOpener.answered = true;
+            }
+
+            if (cur.sender !== prev.sender && gap > 0 && gap < ONE_HOUR_MS) {
+              allLiveReplies.push(gap);
+              const arr = liveReplyByPerson.get(cur.sender) || [];
+              arr.push(gap);
+              liveReplyByPerson.set(cur.sender, arr);
+            }
+          }
+        }
+
+        const isSystem = isSystemEventMessage(cur);
+        const lowerContent = cur.content.toLowerCase();
+
+        if (!isSystem) {
+          const xdMatches = cur.content.match(XD_WORD_REGEX);
+          if (xdMatches && xdMatches.length) {
+            xdTotal += xdMatches.length;
+            xdCountByPerson.set(cur.sender, (xdCountByPerson.get(cur.sender) || 0) + xdMatches.length);
+            for (const rawXd of xdMatches) {
+              xdVariantCounts.set(rawXd, (xdVariantCounts.get(rawXd) || 0) + 1);
+              recordEmojiStat("XD", cur.sender, false);
+            }
+          }
+
+          const heartsInMsg = extractHeartsFromText(cur.content, heartVariantCounts);
+          if (heartsInMsg > 0) {
+            heartTotal += heartsInMsg;
+            heartCountByPerson.set(cur.sender, (heartCountByPerson.get(cur.sender) || 0) + heartsInMsg);
+          }
+
+          if (customPhrases.length) {
+            for (const ph of customPhrases) {
+              const hits = countPhraseOccurrences(lowerContent, ph);
+              if (hits > 0) {
+                customPhraseTotals.set(ph, (customPhraseTotals.get(ph) || 0) + hits);
+                const personMap = customPhraseByPerson.get(ph);
+                personMap.set(cur.sender, (personMap.get(cur.sender) || 0) + hits);
+              }
+            }
+          }
+
+          if (!isPollPlaceholderMessage(cur.content)) {
+            const words = lowerContent
+              .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+              .split(/\s+/)
+              .filter(w => w.length >= 2 && !STOPWORDS.has(w));
+            for (const w of words) {
+              wordCounts.set(w, (wordCounts.get(w) || 0) + 1);
+            }
+          }
+
+          const emojis = cur.content.match(emojiRegex);
+          if (emojis) {
+            for (const em of emojis) {
+              recordEmojiStat(em, cur.sender, false);
+            }
+          }
+        }
+      }
+
+      for (const m of messages) {
+        if (Array.isArray(m.reactions)) {
+          for (const r of m.reactions) {
+            if (r.reaction) {
+              reactionCounts.set(r.reaction, (reactionCounts.get(r.reaction) || 0) + 1);
+              const matchedHeart = matchHeartSymbol(r.reaction);
+              if (matchedHeart) {
+                heartTotal++;
+                heartVariantCounts.set(matchedHeart, (heartVariantCounts.get(matchedHeart) || 0) + 1);
+                if (r.actor) {
+                  heartCountByPerson.set(r.actor, (heartCountByPerson.get(r.actor) || 0) + 1);
+                }
+              }
+              const rEmojis = r.reaction.match(emojiRegex);
+              if (rEmojis) {
+                for (const re of rEmojis) {
+                  recordEmojiStat(re, r.actor || null, true);
+                }
+              }
+            }
+            if (r.actor) {
+              reactionsGivenByPerson.set(r.actor, (reactionsGivenByPerson.get(r.actor) || 0) + 1);
+            }
+          }
+        }
+      }
+
+      const firstTs = textMsgs.length ? textMsgs[0].timestamp : 0;
+      const lastTs = textMsgs.length ? textMsgs[textMsgs.length - 1].timestamp : 0;
+
+      const peakHour = hourCounts.indexOf(Math.max(...hourCounts));
+      const weekdaysPL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
+      const peakWeekday = weekdaysPL[weekdayCounts.indexOf(Math.max(...weekdayCounts))];
+
+      const monthsShortPL = ["Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru"];
+      const monthsFullPL = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+      const peakMonthIdx = monthCounts.indexOf(Math.max(...monthCounts));
+      const peakMonthName = monthsFullPL[peakMonthIdx];
+
+      const topDayEntry = [...dayCounts.entries()].sort((a, b) => b[1] - a[1])[0] || [null, 0];
+      const streak = computeMaxStreak(dayCounts);
+
+      const activeDaysCount = dayCounts.size;
+      const avgPerActiveDay = activeDaysCount ? (textMsgs.length / activeDaysCount).toFixed(1).replace(".", ",") : "0";
+
+      const rankingByMsg = [...msgCountByPerson.entries()].sort((a, b) => b[1] - a[1]);
+      const rankingByStarters = [...startersCount.entries()].sort((a, b) => b[1] - a[1]);
+      const rankingByReactionsGiven = [...reactionsGivenByPerson.entries()].sort((a, b) => b[1] - a[1]);
+      const rankingByXd = [...xdCountByPerson.entries()].sort((a, b) => b[1] - a[1]);
+      const rankingByHearts = [...heartCountByPerson.entries()].sort((a, b) => b[1] - a[1]);
+      const rankingByTriple = [...triplePlusByPerson.entries()].sort((a, b) => b[1] - a[1]);
+
+      const topXdVariant = topEntries(xdVariantCounts, 1)[0] || null;
+      const topHeartVariant = topEntries(heartVariantCounts, 1)[0] || null;
+
+      const topEmojisDetailed = topEntries(emojiTotalMap, 5).map(([emKey, totalCnt]) => {
+        const reactCnt = emojiReactionMap.get(emKey) || 0;
+        const reactPct = totalCnt ? Math.round((reactCnt / totalCnt) * 100) : 0;
+        const pMap = emojiByPersonMap.get(emKey) || new Map();
+        const byPerson = participants.map(p => ({
+          person: p,
+          count: pMap.get(p) || 0
+        }));
+        const displayLabel = emKey === "XD"
+          ? (topXdVariant ? topXdVariant[0] : "XD")
+          : emKey;
+
+        return {
+          key: emKey,
+          label: displayLabel,
+          total: totalCnt,
+          reactPct,
+          byPerson
+        };
+      });
+
+      const avgLenByPerson = participants.map(p => {
+        const count = msgCountByPerson.get(p) || 0;
+        const chars = charCountByPerson.get(p) || 0;
+        return {
+          person: p,
+          chars,
+          avgChars: count ? Math.round(chars / count) : 0
+        };
+      });
+
+      const liveReplyStats = participants.map(p => {
+        const arr = liveReplyByPerson.get(p) || [];
+        return { person: p, trimmedMs: trimmedAverage(arr), count: arr.length };
+      });
+
+      const openerReplyStats = participants.map(p => {
+        const arr = openerReplyByPerson.get(p) || [];
+        return { person: p, trimmedMs: trimmedAverage(arr), count: arr.length };
+      });
+
+      const customPhraseStats = customPhrases.map(ph => {
+        const pMap = customPhraseByPerson.get(ph);
+        const topPerson = pMap ? [...pMap.entries()].sort((a, b) => b[1] - a[1])[0] : null;
+        return {
+          phrase: ph,
+          total: customPhraseTotals.get(ph) || 0,
+          leader: topPerson && topPerson[1] > 0 ? `${topPerson[0]} (${topPerson[1]})` : "—"
+        };
+      });
+
+      const threadSlug = slugifyFilenamePart(
+        threadTitle || (isGroup ? `grupa-${participants.length}-osob` : participants.join("-"))
+      );
+
+      return {
+        threadTitle,
+        threadSlug,
+        participants,
+        isGroup,
+        totalText: textMsgs.length,
+        totalWords,
+        totalChars,
+        activeDaysCount,
+        avgPerActiveDay,
+        firstDate: firstTs ? formatDatePL(firstTs) : "brak",
+        lastDate: lastTs ? formatDatePL(lastTs) : "brak",
+        msgCountByPerson,
+        charCountByPerson,
+        avgLenByPerson,
+        longestMsg,
+        shortTotal,
+        longTotal,
+        shortPct: textMsgs.length ? Math.round((shortTotal / textMsgs.length) * 100) : 0,
+        longPct: textMsgs.length ? Math.round((longTotal / textMsgs.length) * 100) : 0,
+        triplePlusTotal,
+        rankingByTriple,
+        rankingByMsg,
+        startersCount,
+        rankingByStarters,
+        rankingByReactionsGiven,
+        liveReplyStats,
+        openerReplyStats,
+        groupLiveTrimmedMs: trimmedAverage(allLiveReplies),
+        groupOpenerTrimmedMs: trimmedAverage(allOpenerReplies),
+        maxGapMs,
+        streak,
+        hourCounts,
+        monthCounts,
+        monthsShortPL,
+        peakMonthName,
+        peakMonthCount: monthCounts[peakMonthIdx] || 0,
+        dayCounts,
+        peakHour,
+        peakWeekday,
+        nightPercent: textMsgs.length ? Math.round((nightMsgs / textMsgs.length) * 100) : 0,
+        topDayDate: topDayEntry[0] ? formatDatePL(new Date(topDayEntry[0] + "T12:00:00").getTime()) : "brak",
+        topDayCount: topDayEntry[1],
+        topWords: topEntries(wordCounts, 5),
+        topEmojisDetailed,
+        topReactions: topEntries(reactionCounts, 5),
+        xdTotal,
+        heartTotal,
+        topXdVariant,
+        topHeartVariant,
+        rankingByXd,
+        rankingByHearts,
+        customPhraseStats
+      };
+    }
+
+    function renderYearMonthsChartHtml(s) {
+      const maxVal = Math.max(...s.monthCounts, 1);
+      const barsHtml = s.monthCounts.map((cnt, idx) => {
+        const pct = Math.round((cnt / maxVal) * 100);
+        const hStyle = cnt > 0 ? `${Math.max(pct, 6)}%` : "2px";
+        const opStyle = cnt > 0 ? "0.95" : "0.2";
+        const shortCount = cnt >= 1000 ? `${(cnt / 1000).toFixed(1).replace(".", ",")}k` : `${cnt}`;
+        return `
+          <div class="mbar-wrap" title="${s.monthsShortPL[idx]}: ${cnt} wiad.">
+            <span class="mbar-val">${cnt > 0 ? shortCount : ""}</span>
+            <div class="mbar-fill" style="height:${hStyle}; opacity:${opStyle};"></div>
+            <span class="mbar-label">${s.monthsShortPL[idx]}</span>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="viz-card">
+          <div class="viz-header">
+            <div class="viz-title">Aktywność po miesiącach</div>
+            <div style="font-size:11px; opacity:0.85;">Szczyt: <strong>${s.peakMonthName}</strong></div>
+          </div>
+          <div class="year-bars">${barsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderClock24hSvg(hourCounts) {
+      const maxH = Math.max(...hourCounts, 1);
+      const cx = 107;
+      const cy = 107;
+      const baseR = 50;
+      const maxBarLen = 40;
+
+      let spokes = "";
+      for (let h = 0; h < 24; h++) {
+        const cnt = hourCounts[h] || 0;
+        const barLen = cnt > 0 ? Math.max((cnt / maxH) * maxBarLen, 4) : 1.5;
+        const angleDeg = h * 15 - 90;
+        const rad = (angleDeg * Math.PI) / 180;
+
+        const x1 = cx + Math.cos(rad) * baseR;
+        const y1 = cy + Math.sin(rad) * baseR;
+        const x2 = cx + Math.cos(rad) * (baseR + barLen);
+        const y2 = cy + Math.sin(rad) * (baseR + barLen);
+
+        const opacity = cnt > 0 ? (0.38 + 0.62 * (cnt / maxH)).toFixed(2) : "0.18";
+        spokes += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round" stroke-opacity="${opacity}"><title>${String(h).padStart(2, "0")}:00 — ${cnt} wiad.</title></line>`;
+
+        if (h % 6 === 0) {
+          const lx = cx + Math.cos(rad) * (baseR - 14);
+          const ly = cy + Math.sin(rad) * (baseR - 14);
+          spokes += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="rgba(255,255,255,0.9)">${String(h).padStart(2, "0")}</text>`;
+        }
+      }
+
+      return `
+        <div class="viz-card">
+          <div class="clock-box">
+            <svg viewBox="0 0 214 214">
+              <circle cx="${cx}" cy="${cy}" r="${baseR}" fill="rgba(0,0,0,0.25)" stroke="rgba(255,255,255,0.38)" stroke-width="1.5" />
+              ${spokes}
+              <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">24H</text>
+              <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="8.5" fill="rgba(255,255,255,0.78)">00 na górze</text>
+            </svg>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderYearHeatmapFitHtml(dayCounts) {
+      const keys = [...dayCounts.keys()].sort();
+      if (!keys.length) {
+        return `<div class="viz-card"><div class="viz-title">Brak danych do kafelków</div></div>`;
+      }
+
+      const maxCnt = Math.max(...dayCounts.values(), 1);
+      const endDate = new Date(keys[keys.length - 1] + "T12:00:00");
+      const startDate = new Date(endDate.getTime() - 364 * 86400000);
+
+      const startDow = startDate.getDay();
+      const offsetToMonday = startDow === 0 ? 6 : startDow - 1;
+      const gridStart = new Date(startDate.getTime() - offsetToMonday * 86400000);
+
+      let cellsHtml = "";
+      for (let d = new Date(gridStart); d <= endDate; d = new Date(d.getTime() + 86400000)) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const key = `${y}-${m}-${day}`;
+        const cnt = dayCounts.get(key) || 0;
+
+        let bg = "rgba(255, 255, 255, 0.11)";
+        if (cnt > 0) {
+          const ratio = cnt / maxCnt;
+          if (ratio > 0.7) bg = "#ffffff";
+          else if (ratio > 0.4) bg = "rgba(255, 255, 255, 0.76)";
+          else if (ratio > 0.15) bg = "rgba(255, 255, 255, 0.48)";
+          else bg = "rgba(255, 255, 255, 0.26)";
+        }
+
+        cellsHtml += `<div class="hm-cell-fit" style="background:${bg};" title="${key}: ${cnt} wiad."></div>`;
+      }
+
+      return `
+        <div class="viz-card">
+          <div class="viz-header">
+            <div class="viz-title">Kafelki roku (ostatnie 12 miesięcy)</div>
+            <div style="font-size:11px; opacity:0.85;">Max: <strong>${maxCnt}</strong>/dzień</div>
+          </div>
+          <div class="heatmap-fit">${cellsHtml}</div>
+          <div class="hm-legend">
+            <span>Mniej</span>
+            <span class="hm-swatch" style="background:rgba(255,255,255,0.11)"></span>
+            <span class="hm-swatch" style="background:rgba(255,255,255,0.26)"></span>
+            <span class="hm-swatch" style="background:rgba(255,255,255,0.48)"></span>
+            <span class="hm-swatch" style="background:rgba(255,255,255,0.76)"></span>
+            <span class="hm-swatch" style="background:#ffffff"></span>
+            <span>Więcej</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFavoriteEmojisHtml(s) {
+      if (!s.topEmojisDetailed.length) {
+        return `<div class="stat-list" style="margin-top:10px;"><div class="stat-row"><span>Brak emotek</span><strong>—</strong></div></div>`;
+      }
+
+      if (!s.isGroup) {
+        const pLeft = s.participants[0] || "Osoba A";
+        const pRight = s.participants[1] || "Osoba B";
+
+        const rowsHtml = s.topEmojisDetailed.map(item => {
+          const cLeft = item.byPerson.find(x => x.person === pLeft)?.count || 0;
+          const cRight = item.byPerson.find(x => x.person === pRight)?.count || 0;
+
+          return `
+            <tr>
+              <td>${cLeft}×</td>
+              <td>
+                <strong style="font-size:15px;">${item.label}</strong>
+                <span class="em-sub">${item.total}× (${item.reactPct}% reakcje)</span>
+              </td>
+              <td>${cRight}×</td>
+            </tr>
+          `;
+        }).join("");
+
+        return `
+          <table class="emoji-compare-table">
+            <thead>
+              <tr>
+                <th>${pLeft.split(" ")[0]}</th>
+                <th>Emotka</th>
+                <th>${pRight.split(" ")[0]}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      const groupRows = s.topEmojisDetailed.map((item, idx) => `
+        <div class="stat-row">
+          <span><strong>#${idx + 1} ${item.label}</strong></span>
+          <strong>${item.total}× • ${item.reactPct}% w reakcjach</strong>
+        </div>
+      `).join("");
+
+      return `<div class="stat-list" style="margin-top:12px;">${groupRows}</div>`;
+    }
+
+    function buildSlides(s) {
+      const total = 12;
+      const leaderMsg = s.rankingByMsg[0] || ["-", 0];
+      const sharePct = s.totalText ? Math.round((leaderMsg[1] / s.totalText) * 100) : 0;
+
+      const battleSum = s.xdTotal + s.heartTotal;
+      const xdShare = battleSum ? Math.round((s.xdTotal / battleSum) * 100) : 50;
+      const heartShare = battleSum ? 100 - xdShare : 50;
+      let battleWinnerBig = "Remis";
+      let battleWinnerTitle = "po równo XD i serduszek";
+      if (s.xdTotal > s.heartTotal) {
+        battleWinnerBig = `XD (${xdShare}%)`;
+        battleWinnerTitle = `wygrywa XD (${s.xdTotal} vs ${s.heartTotal} serduszek)`;
+      } else if (s.heartTotal > s.xdTotal) {
+        battleWinnerBig = `❤ (${heartShare}%)`;
+        battleWinnerTitle = `wygrywają serduszka (${s.heartTotal} vs ${s.xdTotal} XD)`;
+      }
+
+      const xdLeader = s.rankingByXd[0] && s.rankingByXd[0][1] > 0
+        ? `${s.rankingByXd[0][0]} (${s.rankingByXd[0][1]})`
+        : "brak";
+      const heartLeader = s.rankingByHearts[0] && s.rankingByHearts[0][1] > 0
+        ? `${s.rankingByHearts[0][0]} (${s.rankingByHearts[0][1]})`
+        : "brak";
+
+      let talkRows = [];
+      if (!s.isGroup) {
+        talkRows = s.participants.map(p => {
+          const avgItem = s.avgLenByPerson.find(x => x.person === p);
+          const chars = avgItem ? avgItem.chars : 0;
+          const avgChars = avgItem ? avgItem.avgChars : 0;
+          const pct = s.totalText ? Math.round(((s.msgCountByPerson.get(p) || 0) / s.totalText) * 100) : 0;
+          return {
+            left: p,
+            right: `${pct}% • ${s.msgCountByPerson.get(p) || 0} wiad. • ${chars} zn. • śr. ${avgChars} zn.`
+          };
+        });
+      } else {
+        const top3 = s.rankingByMsg.slice(0, 3);
+        const rest = s.rankingByMsg.slice(3);
+        talkRows = top3.map(([person, count], idx) => {
+          const avgItem = s.avgLenByPerson.find(x => x.person === person);
+          const chars = avgItem ? avgItem.chars : 0;
+          const avgChars = avgItem ? avgItem.avgChars : 0;
+          const pct = s.totalText ? Math.round((count / s.totalText) * 100) : 0;
+          return {
+            left: `#${idx + 1} ${person}`,
+            right: `${pct}% • ${count} wiad. • ${chars} zn. • śr. ${avgChars} zn.`
+          };
+        });
+        if (rest.length > 0) {
+          const restCount = rest.reduce((acc, [, c]) => acc + c, 0);
+          const restPct = s.totalText ? Math.round((restCount / s.totalText) * 100) : 0;
+          talkRows.push({
+            left: `Pozostali (${rest.length} os.)`,
+            right: `${restPct}% (${restCount} wiad.)`
+          });
+        }
+      }
+
+      const starterRows = !s.isGroup
+        ? s.participants.map(p => ({ left: p, right: `${s.startersCount.get(p) || 0} razy` }))
+        : s.rankingByStarters.slice(0, 3).map(([person, count], idx) => ({
+            left: `#${idx + 1} ${person}`,
+            right: `${count} razy`
+          }));
+
+      const tripleRows = !s.isGroup
+        ? s.participants.map(p => ({ left: p, right: `${s.rankingByTriple.find(([x]) => x === p)?.[1] || 0}×` }))
+        : s.rankingByTriple.slice(0, 3).map(([person, count], idx) => ({
+            left: `#${idx + 1} ${person}`,
+            right: `${count}×`
+          }));
+
+      const longestValue = s.longestMsg
+        ? `${s.longestMsg.chars} zn. • ${s.longestMsg.words} słów • ${s.longestMsg.dateText}${!s.isGroup ? ` (${s.longestMsg.sender.split(" ")[0]})` : ""}`
+        : "brak";
+
+      let replyGroups = [];
+      let heroReplyBig = "—";
+      if (!s.isGroup) {
+        heroReplyBig = s.liveReplyStats[0] && s.liveReplyStats[0].count
+          ? formatDuration(s.liveReplyStats[0].trimmedMs)
+          : "—";
+        replyGroups = [
+          {
+            label: "W trakcie rozmowy (<60 min)",
+            rows: s.liveReplyStats.map(r => ({
+              left: r.person,
+              right: r.count ? formatDuration(r.trimmedMs) : "brak danych"
+            }))
+          },
+          {
+            label: "Pierwsza odpowiedź po przerwie 6h+",
+            rows: s.openerReplyStats.map(r => ({
+              left: r.person,
+              right: r.count ? formatDuration(r.trimmedMs) : "brak danych"
+            }))
+          }
+        ];
+      } else {
+        heroReplyBig = s.groupLiveTrimmedMs ? formatDuration(s.groupLiveTrimmedMs) : "—";
+        replyGroups = [
+          {
+            label: "Tempo całej grupy (bez 20% skrajnych)",
+            rows: [
+              {
+                left: "W trakcie rozmowy (<60 min)",
+                right: s.groupLiveTrimmedMs ? formatDuration(s.groupLiveTrimmedMs) : "brak danych"
+              },
+              {
+                left: "Pierwsza odpowiedź po przerwie 6h+",
+                right: s.groupOpenerTrimmedMs ? formatDuration(s.groupOpenerTrimmedMs) : "brak danych"
+              }
+            ]
+          }
+        ];
+      }
+
+      const topWordRows = s.topWords.length
+        ? s.topWords.map(([word, cnt], idx) => ({
+            left: `#${idx + 1} „${word}”`,
+            right: `${cnt}×`
+          }))
+        : [{ left: "Brak słów", right: "—" }];
+
+      const phraseRows = s.customPhraseStats.length
+        ? s.customPhraseStats.map(item => ({
+            left: `„${item.phrase}”`,
+            right: s.isGroup ? `${item.total}× • ${item.leader}` : `${item.total}×`
+          }))
+        : [{ left: "Brak zdefiniowanych fraz", right: "—" }];
+
+      const participantsSummary = s.isGroup
+        ? `${s.participants.length} osób`
+        : (s.participants.join(" & ") || "brak");
+
+      const topEmojiHero = s.topEmojisDetailed[0] ? s.topEmojisDetailed[0].label : "—";
+      const topEmojiTotal = s.topEmojisDetailed[0] ? s.topEmojisDetailed[0].total : 0;
+      const topReactionEntry = s.topReactions[0] || null;
+      const topWordEntry = s.topWords[0] || null;
+
+      return [
+        // 1. Skala rozmowy
+        {
+          slug: "wiadomosci",
+          tag: `Slajd 1 / ${total} • ${s.isGroup ? "Grupa" : "Rozmowa"}`,
+          kicker: "Wiadomości tekstowe",
+          big: `${s.totalText}`,
+          title: "tyle wiadomości tekstowych wymieniliście",
+          desc: `Uczestnicy: ${participantsSummary}. Okres: ${s.firstDate} – ${s.lastDate}.`,
+          groups: [
+            {
+              label: "Objętość tekstu",
+              rows: [
+                { left: "Łącznie słów", right: `${s.totalWords}` },
+                { left: "Łącznie znaków", right: `${s.totalChars}` }
+              ]
+            },
+            {
+              label: "Tempo i ciągłość",
+              rows: [
+                { left: "Średnio w aktywny dzień", right: `${s.avgPerActiveDay} wiad. (${s.activeDaysCount} dni)` },
+                { left: "Najdłuższy streak", right: `${s.streak.days} dni pod rząd` }
+              ]
+            }
+          ]
+        },
+        // 2. Kto i jak dużo pisze
+        {
+          slug: "udzial-w-rozmowie",
+          tag: `Slajd 2 / ${total} • Kto gada więcej`,
+          kicker: "Największy udział",
+          big: `${sharePct}%`,
+          title: `${leaderMsg[0]} ma największy udział w rozmowie`,
+          desc: "Proporcje wiadomości, łączna liczba znaków oraz średnia długość wiadomości.",
+          groups: [
+            {
+              label: s.isGroup ? "Top aktywni na grupie" : "Uczestnicy",
+              rows: talkRows
+            }
+          ]
+        },
+        // 3. Serie, skrajności i najdłuższa wiadomość na samym dole
+        {
+          slug: "serie-i-rekord-dlugosci",
+          tag: `Slajd 3 / ${total} • Serie i długość`,
+          kicker: "Serie bez odpowiedzi",
+          big: `${s.triplePlusTotal}×`,
+          title: "serie 3+ wiadomości z rzędu bez odpowiedzi",
+          desc: "Ile razy ktoś wysłał minimum 3 wiadomości pod rząd, krótkie/długie teksty oraz rekord długości.",
+          groups: [
+            {
+              label: "Serie 3+ wiadomości pod rząd",
+              rows: tripleRows
+            },
+            {
+              label: "Krótkie (≤10 zn.) vs Długie (≥100 zn.)",
+              rows: [
+                { left: "Krótkie wiadomości (≤10 zn.)", right: `${s.shortTotal} (${s.shortPct}%)` },
+                { left: "Długie wiadomości (≥100 zn.)", right: `${s.longTotal} (${s.longPct}%)` }
+              ]
+            },
+            {
+              label: "Najdłuższa wiadomość",
+              rows: [
+                { left: "Rekord długości", right: longestValue }
+              ]
+            }
+          ]
+        },
+        // 4. Inicjatywa i cisza
+        {
+          slug: "inicjatywa-i-cisza",
+          tag: `Slajd 4 / ${total} • Inicjatywa i cisza`,
+          kicker: "Najdłuższa cisza",
+          big: formatDuration(s.maxGapMs),
+          title: "najdłuższa cisza między wiadomościami",
+          desc: "Kto częściej odzywa się pierwszy po minimum 6 godzinach przerwy.",
+          groups: [
+            {
+              label: "Zaczynał(a) rozmowę po 6h+",
+              rows: starterRows
+            }
+          ]
+        },
+        // 5. Czas odpowiedzi
+        {
+          slug: "czas-odpowiedzi",
+          tag: `Slajd 5 / ${total} • Czas odpowiedzi`,
+          kicker: "Średni czas odpowiedzi",
+          big: heroReplyBig,
+          title: "średni czas odpowiedzi (bez 20% skrajnych)",
+          desc: "Osobno tempo w trakcie rozmowy (<60 min) i pierwsza reakcja po ciszy 6h+.",
+          groups: replyGroups
+        },
+        // 6. Rytm dnia (Zegar 24h)
+        {
+          slug: "zegar-24h",
+          tag: `Slajd 6 / ${total} • Prime time i zegar 24h`,
+          kicker: "Godzina szczytu",
+          big: `${String(s.peakHour).padStart(2, "0")}:00`,
+          title: "wasza najpopularniejsza godzina pisania",
+          desc: "",
+          extraHtml: renderClock24hSvg(s.hourCounts),
+          groups: [
+            {
+              label: "Rytm dnia i tygodnia",
+              rows: [
+                { left: "Najaktywniejszy dzień tygodnia", right: s.peakWeekday },
+                { left: "Nocne marki (00:00–04:59)", right: `${s.nightPercent}%` }
+              ]
+            }
+          ]
+        },
+        // 7. Miesiące w roku
+        {
+          slug: "miesiace-w-roku",
+          tag: `Slajd 7 / ${total} • Miesiące w roku`,
+          kicker: "Miesiąc szczytu",
+          big: `${s.peakMonthCount}`,
+          title: `wiadomości w miesiącu szczytu (${s.peakMonthName})`,
+          desc: "Jeden słupkowy wykres dla każdego miesiąca w roku.",
+          extraHtml: renderYearMonthsChartHtml(s),
+          groups: []
+        },
+        // 8. Rekord dnia, streak i kafelki roku
+        {
+          slug: "rekord-i-kafelki",
+          tag: `Slajd 8 / ${total} • Rekord, streak i kafelki`,
+          kicker: "Rekord jednego dnia",
+          big: `${s.topDayCount}`,
+          title: `wiadomości jednego dnia (${s.topDayDate})`,
+          desc: s.streak.range ? `Najdłuższy ciąg dni z rzędu: ${s.streak.days} dni (${s.streak.range}).` : "Największa aktywność jednego dnia.",
+          extraHtml: renderYearHeatmapFitHtml(s.dayCounts),
+          groups: [
+            {
+              label: "Rekordy",
+              rows: [
+                { left: "Rekordowy dzień", right: `${s.topDayCount} wiad. (${s.topDayDate})` },
+                { left: "Najdłuższy streak", right: `${s.streak.days} dni` }
+              ]
+            }
+          ]
+        },
+        // 9. XD vs Serduszka
+        {
+          slug: "xd-vs-serduszka",
+          tag: `Slajd 9 / ${total} • XD vs Serduszka`,
+          kicker: "Pojedynek",
+          big: battleWinnerBig,
+          title: battleWinnerTitle,
+          desc: "Porównanie wszystkich form XD z serduszkami w wiadomościach i reakcjach.",
+          groups: [
+            {
+              label: "Bilans i najczęstsze formy",
+              rows: [
+                { left: "Łącznie XD", right: `${s.xdTotal} (${xdShare}%)` },
+                { left: "Łącznie serduszek", right: `${s.heartTotal} (${heartShare}%)` },
+                {
+                  left: "Najczęstsze XD",
+                  right: s.topXdVariant ? `„${s.topXdVariant[0]}” (${s.topXdVariant[1]}×)` : "brak"
+                },
+                {
+                  left: "Najczęstsze serduszko",
+                  right: s.topHeartVariant ? `${s.topHeartVariant[0]} (${s.topHeartVariant[1]}×)` : "brak"
+                }
+              ]
+            },
+            {
+              label: "Liderzy",
+              rows: [
+                { left: "Król/królowa XD", right: xdLeader },
+                { left: "Król/królowa serduszek", right: heartLeader }
+              ]
+            }
+          ]
+        },
+        // 10. Ulubione emotki
+        {
+          slug: "ulubione-emotki",
+          tag: `Slajd 10 / ${total} • Ulubione emotki`,
+          kicker: "Ulubiona emotka",
+          big: topEmojiHero,
+          title: `króluje w waszej rozmowie (${topEmojiTotal}×)`,
+          desc: s.isGroup
+            ? "Top 5 emotek (razem z XD) oraz jaki procent z nich pochodził z reakcji."
+            : "Porównanie top 5 emotek (razem z XD) między wami oraz udział reakcji.",
+          extraHtml: renderFavoriteEmojisHtml(s),
+          groups: []
+        },
+        // 11. Top 5 słów jako główny punkt + własne słowa i frazy niżej
+        {
+          slug: "top-slowa-i-frazy",
+          tag: `Slajd 11 / ${total} • Top 5 słów i własne frazy`,
+          kicker: "Najczęstsze słowo",
+          big: topWordEntry ? `„${topWordEntry[0]}”` : "—",
+          title: topWordEntry ? `użyte ${topWordEntry[1]} razy (top 5 słów)` : "top 5 słów z rozmowy",
+          desc: "Najczęstsze słowa z rozmowy oraz licznik Twoich własnych słów i fraz.",
+          groups: [
+            {
+              label: "Top 5 słów w rozmowie",
+              rows: topWordRows
+            },
+            {
+              label: "Twoje własne słowa i frazy",
+              rows: phraseRows
+            }
+          ]
+        },
+        // 12. Karta finałowa (z czytelnym podpisem na górze, bez tempa odpowiedzi, z osobną emotką i reakcją)
+        {
+          slug: "final",
+          tag: `Slajd 12 / ${total} • Karta finałowa`,
+          kicker: "Łącznie wiadomości w rozmowie",
+          big: `${s.totalText}`,
+          title: "podsumowanie całej rozmowy",
+          desc: `${s.totalWords} słów • ${s.totalChars} znaków • ${s.firstDate} – ${s.lastDate}`,
+          groups: [
+            {
+              label: "Najważniejsze liczby",
+              rows: [
+                { left: "Kto pisze więcej", right: `${leaderMsg[0]} (${sharePct}%)` },
+                { left: "Godzina szczytu", right: `${String(s.peakHour).padStart(2, "0")}:00` },
+                { left: "Rekord dnia / streak", right: `${s.topDayCount} wiad. • ${s.streak.days} dni` },
+                { left: "XD vs Serduszka", right: `${xdShare}% XD vs ${heartShare}% ❤` },
+                {
+                  left: "Najdłuższa wiadomość",
+                  right: s.longestMsg ? `${s.longestMsg.chars} zn. (${s.longestMsg.words} słów)` : "brak"
+                }
+              ]
+            },
+            {
+              label: "Emotki, reakcje i słowa",
+              rows: [
+                {
+                  left: "Ulubiona emotka",
+                  right: s.topEmojisDetailed[0] ? `${s.topEmojisDetailed[0].label} (${s.topEmojisDetailed[0].total}×)` : "brak"
+                },
+                {
+                  left: "Ulubiona reakcja",
+                  right: topReactionEntry ? `${topReactionEntry[0]} (${topReactionEntry[1]}×)` : "brak"
+                },
+                {
+                  left: "Top 5 słów",
+                  right: s.topWords.length ? s.topWords.map(([w, c]) => `${w} (${c})`).join(", ") : "brak"
+                }
+              ]
+            }
+          ]
+        }
+      ];
+    }
+
+    // --- EKSPORT DO PNG (1080 x 1920, WYŚRODKOWANY W PIONIE + ROZBUDOWANA STOPKA) ---
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text || "").split(/\s+/);
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function computeBodyHeightForSlide(ctx, slide, idx, contentW) {
+      ctx.textBaseline = "top";
+      let h = 0;
+
+      if (slide.kicker) {
+        h += 44;
+      }
+
+      ctx.font = "800 116px system-ui, -apple-system, sans-serif";
+      h += 132;
+
+      ctx.font = "700 50px system-ui, -apple-system, sans-serif";
+      const titleLines = wrapCanvasLines(ctx, slide.title, contentW);
+      h += titleLines.length * 62;
+
+      if (slide.desc) {
+        h += 8;
+        ctx.font = "400 31px system-ui, -apple-system, sans-serif";
+        const descLines = wrapCanvasLines(ctx, slide.desc, contentW);
+        h += descLines.length * 42;
+      }
+      h += 24;
+
+      if (idx === 9 && currentSummary.topEmojisDetailed.length) {
+        if (!currentSummary.isGroup) {
+          h += 48 + currentSummary.topEmojisDetailed.length * 124;
+        } else {
+          h += currentSummary.topEmojisDetailed.length * 112;
+        }
+      } else if (idx === 5) {
+        h += 470 + 24;
+      } else if (idx === 6) {
+        h += 440 + 24;
+      } else if (idx === 7 && currentSummary.dayCounts.size > 0) {
+        h += 340 + 24;
+      }
+
+      for (const g of slide.groups || []) {
+        h += 16 + 32 + g.rows.length * 98;
+      }
+
+      return h;
+    }
+
+    function buildSlideCanvas(idx) {
+      const slide = currentSlides[idx];
+      const [c1, c2] = SLIDE_GRADIENTS[idx % SLIDE_GRADIENTS.length];
+
+      const W = 1080;
+      const H = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow = ctx.createRadialGradient(220, 180, 40, 220, 180, 780);
+      glow.addColorStop(0, "rgba(255,255,255,0.22)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = 76;
+      const contentW = W - pad * 2;
+      let topY = 84;
+
+      const segGap = 10;
+      const segW = (contentW - segGap * (currentSlides.length - 1)) / currentSlides.length;
+      for (let i = 0; i < currentSlides.length; i++) {
+        ctx.fillStyle = i <= idx ? "#ffffff" : "rgba(255,255,255,0.26)";
+        drawRoundRect(ctx, pad + i * (segW + segGap), topY, segW, 8, 4);
+        ctx.fill();
+      }
+      topY += 42;
+
+      ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+      const tagText = slide.tag.toUpperCase();
+      const tagW = ctx.measureText(tagText).width + 48;
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      drawRoundRect(ctx, pad, topY, tagW, 52, 26);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(tagText, pad + 24, topY + 34);
+
+      const headerBottom = topY + 76;
+      const footerTop = H - 135;
+      const bodyH = computeBodyHeightForSlide(ctx, slide, idx, contentW);
+      const freeSpace = footerTop - headerBottom;
+      let y = headerBottom + Math.max(20, (freeSpace - bodyH) / 2);
+
+      ctx.textBaseline = "top";
+
+      if (slide.kicker) {
+        ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.84)";
+        ctx.fillText(slide.kicker.toUpperCase(), pad, y);
+        y += 44;
+      }
+
+      ctx.font = "800 116px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(slide.big, pad, y);
+      y += 132;
+
+      ctx.font = "700 50px system-ui, -apple-system, sans-serif";
+      const titleLines = wrapCanvasLines(ctx, slide.title, contentW);
+      for (const line of titleLines) {
+        ctx.fillText(line, pad, y);
+        y += 62;
+      }
+
+      if (slide.desc) {
+        y += 8;
+        ctx.font = "400 31px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        const descLines = wrapCanvasLines(ctx, slide.desc, contentW);
+        for (const line of descLines) {
+          ctx.fillText(line, pad, y);
+          y += 42;
+        }
+      }
+      y += 24;
+
+      if (idx === 9 && currentSummary.topEmojisDetailed.length) {
+        const items = currentSummary.topEmojisDetailed;
+        if (!currentSummary.isGroup) {
+          const pLeft = (currentSummary.participants[0] || "A").split(" ")[0];
+          const pRight = (currentSummary.participants[1] || "B").split(" ")[0];
+
+          ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.82)";
+          ctx.fillText(pLeft.toUpperCase(), pad + 42, y + 24);
+          ctx.fillText("EMOTKA", pad + 410, y + 24);
+          ctx.fillText(pRight.toUpperCase(), pad + 755, y + 24);
+          y += 48;
+
+          for (const it of items) {
+            const cL = it.byPerson.find(x => x.person === currentSummary.participants[0])?.count || 0;
+            const cR = it.byPerson.find(x => x.person === currentSummary.participants[1])?.count || 0;
+            ctx.fillStyle = "rgba(0,0,0,0.28)";
+            drawRoundRect(ctx, pad, y, contentW, 108, 24);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "700 34px system-ui, -apple-system, sans-serif";
+            ctx.fillText(`${cL}×`, pad + 46, y + 66);
+            ctx.fillText(it.label, pad + 415, y + 52);
+            ctx.fillText(`${cR}×`, pad + 760, y + 66);
+
+            ctx.font = "400 22px system-ui, -apple-system, sans-serif";
+            ctx.fillStyle = "rgba(255,255,255,0.78)";
+            ctx.fillText(`${it.total}× (${it.reactPct}% reakcje)`, pad + 382, y + 86);
+            y += 124;
+          }
+        } else {
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            ctx.fillStyle = "rgba(0,0,0,0.28)";
+            drawRoundRect(ctx, pad, y, contentW, 96, 24);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "700 32px system-ui, -apple-system, sans-serif";
+            ctx.fillText(`#${i + 1}  ${it.label}`, pad + 32, y + 60);
+            const rightTxt = `${it.total}× • ${it.reactPct}% reakcje`;
+            const rw = ctx.measureText(rightTxt).width;
+            ctx.fillText(rightTxt, pad + contentW - 32 - rw, y + 60);
+            y += 112;
+          }
+        }
+      } else if (idx === 5) {
+        const cardH = 470;
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        drawRoundRect(ctx, pad, y, contentW, cardH, 32);
+        ctx.fill();
+
+        const cx = W / 2;
+        const cy = y + cardH / 2;
+        const baseR = 112;
+        const maxBar = 92;
+        const maxH = Math.max(...currentSummary.hourCounts, 1);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0,0,0,0.24)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        for (let h = 0; h < 24; h++) {
+          const cnt = currentSummary.hourCounts[h] || 0;
+          const barLen = cnt > 0 ? Math.max((cnt / maxH) * maxBar, 8) : 4;
+          const rad = ((h * 15 - 90) * Math.PI) / 180;
+          const x1 = cx + Math.cos(rad) * baseR;
+          const y1 = cy + Math.sin(rad) * baseR;
+          const x2 = cx + Math.cos(rad) * (baseR + barLen);
+          const y2 = cy + Math.sin(rad) * (baseR + barLen);
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = `rgba(255,255,255,${cnt > 0 ? (0.38 + 0.62 * (cnt / maxH)).toFixed(2) : "0.2"})`;
+          ctx.lineWidth = 11;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          if (h % 6 === 0) {
+            const lx = cx + Math.cos(rad) * (baseR - 32);
+            const ly = cy + Math.sin(rad) * (baseR - 32);
+            ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            const lbl = String(h).padStart(2, "0");
+            ctx.fillText(lbl, lx - ctx.measureText(lbl).width / 2, ly + 8);
+          }
+        }
+        ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("24H", cx - ctx.measureText("24H").width / 2, cy + 8);
+        y += cardH + 24;
+      } else if (idx === 6) {
+        const cardH = 440;
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        drawRoundRect(ctx, pad, y, contentW, cardH, 32);
+        ctx.fill();
+
+        const maxM = Math.max(...currentSummary.monthCounts, 1);
+        const colW = (contentW - 64) / 12;
+        const baseLineY = y + cardH - 64;
+        const maxBarH = 260;
+
+        for (let i = 0; i < 12; i++) {
+          const cnt = currentSummary.monthCounts[i] || 0;
+          const bh = cnt > 0 ? Math.max((cnt / maxM) * maxBarH, 10) : 4;
+          const bx = pad + 32 + i * colW + 6;
+          const bw = colW - 12;
+
+          ctx.fillStyle = cnt > 0 ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.2)";
+          drawRoundRect(ctx, bx, baseLineY - bh, bw, bh, 8);
+          ctx.fill();
+
+          ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.86)";
+          const mLbl = currentSummary.monthsShortPL[i];
+          ctx.fillText(mLbl, bx + bw / 2 - ctx.measureText(mLbl).width / 2, baseLineY + 32);
+        }
+        y += cardH + 24;
+      } else if (idx === 7) {
+        const keys = [...currentSummary.dayCounts.keys()].sort();
+        if (keys.length) {
+          const cardH = 340;
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          drawRoundRect(ctx, pad, y, contentW, cardH, 32);
+          ctx.fill();
+
+          const maxCnt = Math.max(...currentSummary.dayCounts.values(), 1);
+          const endDate = new Date(keys[keys.length - 1] + "T12:00:00");
+          const startDate = new Date(endDate.getTime() - 364 * 86400000);
+          const startDow = startDate.getDay();
+          const offsetToMonday = startDow === 0 ? 6 : startDow - 1;
+          const gridStart = new Date(startDate.getTime() - offsetToMonday * 86400000);
+
+          const cols = 53;
+          const gap = 4;
+          const cellSize = (contentW - 64 - gap * (cols - 1)) / cols;
+          let col = 0;
+          let row = 0;
+
+          for (let d = new Date(gridStart); d <= endDate; d = new Date(d.getTime() + 86400000)) {
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            const cnt = currentSummary.dayCounts.get(key) || 0;
+            let fill = "rgba(255,255,255,0.12)";
+            if (cnt > 0) {
+              const r = cnt / maxCnt;
+              if (r > 0.7) fill = "#ffffff";
+              else if (r > 0.4) fill = "rgba(255,255,255,0.76)";
+              else if (r > 0.15) fill = "rgba(255,255,255,0.48)";
+              else fill = "rgba(255,255,255,0.26)";
+            }
+            ctx.fillStyle = fill;
+            drawRoundRect(
+              ctx,
+              pad + 32 + col * (cellSize + gap),
+              y + 42 + row * (cellSize + gap),
+              cellSize,
+              cellSize,
+              3
+            );
+            ctx.fill();
+
+            row++;
+            if (row >= 7) {
+              row = 0;
+              col++;
+            }
+          }
+          y += cardH + 24;
+        }
+      }
+
+      for (const g of slide.groups || []) {
+        y += 16;
+        ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillText(g.label.toUpperCase(), pad, y);
+        y += 32;
+
+        const rowH = 84;
+        for (const r of g.rows) {
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          drawRoundRect(ctx, pad, y, contentW, rowH, 22);
+          ctx.fill();
+
+          ctx.textBaseline = "middle";
+          const midY = y + rowH / 2;
+
+          ctx.font = "500 25px system-ui, -apple-system, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.92)";
+          ctx.fillText(r.left, pad + 26, midY);
+
+          ctx.font = "700 25px system-ui, -apple-system, sans-serif";
+          ctx.fillStyle = "#ffffff";
+          const rw = ctx.measureText(r.right).width;
+          ctx.fillText(r.right, pad + contentW - 26 - rw, midY);
+
+          ctx.textBaseline = "top";
+          y += 98;
+        }
+      }
+
+      const peopleText = currentSummary.participants.join(", ") || "Brak uczestników";
+      const dateRangeText = `${currentSummary.firstDate} – ${currentSummary.lastDate}`;
+      const metaLine = `${peopleText} • ${dateRangeText}`;
+
+      ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillText("Messenger Wrapped", pad, H - 84);
+
+      ctx.font = "500 22px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      const metaLines = wrapCanvasLines(ctx, metaLine, contentW);
+      let fy = H - 52;
+      for (const mLine of metaLines.slice(0, 2)) {
+        ctx.fillText(mLine, pad, fy);
+        fy += 28;
+      }
+
+      return canvas;
+    }
+
+    function downloadSlideIndex(idx) {
+      if (!currentSummary || !currentSlides[idx]) return;
+      const slide = currentSlides[idx];
+      const canvas = buildSlideCanvas(idx);
+      const numStr = String(idx + 1).padStart(2, "0");
+      const link = document.createElement("a");
+      link.download = `wrapped-${currentSummary.threadSlug}-${numStr}-${slide.slug}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function exportCurrentSlideToPng() {
+      downloadSlideIndex(slideIndex);
+    }
+
+    async function exportAllSlidesToPng() {
+      if (!currentSummary || !currentSlides.length) return;
+      downloadAllBtn.disabled = true;
+      downloadPngBtn.disabled = true;
+      const originalLabel = downloadAllBtn.textContent;
+
+      for (let i = 0; i < currentSlides.length; i++) {
+        downloadAllBtn.textContent = `${i + 1}/${currentSlides.length}`;
+        downloadSlideIndex(i);
+        await new Promise(resolve => setTimeout(resolve, 260));
+      }
+
+      downloadAllBtn.textContent = originalLabel;
+      downloadAllBtn.disabled = false;
+      downloadPngBtn.disabled = false;
+    }
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const pickBtn = document.getElementById("pickBtn");
+    const customPhrasesInput = document.getElementById("customPhrasesInput");
+    const previewBox = document.getElementById("previewBox");
+    const openWrappedBtn = document.getElementById("openWrappedBtn");
+
+    const setupScreen = document.getElementById("setupScreen");
+    const wrappedScreen = document.getElementById("wrappedScreen");
+    const progressBar = document.getElementById("progressBar");
+    const fixedTag = document.getElementById("fixedTag");
+    const slideContent = document.getElementById("slideContent");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const downloadPngBtn = document.getElementById("downloadPngBtn");
+    const downloadAllBtn = document.getElementById("downloadAllBtn");
+    const backSetupBtn = document.getElementById("backSetupBtn");
+    const tapLeft = document.getElementById("tapLeft");
+    const tapRight = document.getElementById("tapRight");
+
+    let loadedThreadContext = null;
+    let currentSummary = null;
+    let currentSlides = [];
+    let slideIndex = 0;
+
+    function recomputeFromLoadedContext() {
+      if (!loadedThreadContext) return;
+      currentSummary = analyzeMessages(
+        loadedThreadContext.cleanMessages,
+        loadedThreadContext.headerParticipants,
+        loadedThreadContext.threadTitle,
+        customPhrasesInput.value
+      );
+      currentSlides = buildSlides(currentSummary);
+      if (slideIndex >= currentSlides.length) slideIndex = 0;
+
+      previewBox.style.display = "block";
+      previewBox.innerHTML = `
+        <div><strong>Pliki:</strong> ${loadedThreadContext.fileCount}</div>
+        <div><strong>Uczestnicy (${currentSummary.participants.length}):</strong> ${currentSummary.participants.join(", ") || "brak"}</div>
+        <div><strong>Wiadomości tekstowych:</strong> ${currentSummary.totalText} (${currentSummary.totalWords} słów • ${currentSummary.totalChars} zn.)</div>
+        <div><strong>Średnio / streak:</strong> ${currentSummary.avgPerActiveDay} wiad./dzień • streak ${currentSummary.streak.days} dni</div>
+        <div><strong>Zakres:</strong> ${currentSummary.firstDate} – ${currentSummary.lastDate}</div>
+        <span class="badge-mode">${currentSummary.isGroup ? "Tryb grupowy" : "Tryb 1-na-1"}</span>
+      `;
+      openWrappedBtn.style.display = "block";
+
+      if (wrappedScreen.style.display === "flex") {
+        renderSlide();
+      }
+    }
+
+    pickBtn.addEventListener("click", () => fileInput.click());
+
+    async function handleFilesSelection(rawFileList) {
+      const files = [...(rawFileList || [])].filter(f => f.name.toLowerCase().endsWith(".json"));
+      if (!files.length) return;
+
+      let rawMessages = [];
+      const headerParticipants = new Set();
+      let threadTitle = "";
+
+      for (const file of files) {
+        const data = JSON.parse(await file.text());
+        if (!threadTitle && (data.title || data.threadName)) {
+          threadTitle = fixMetaEncoding(data.title || data.threadName);
+        }
+        if (Array.isArray(data.participants)) {
+          data.participants.forEach(p => {
+            const name = typeof p === "string" ? p : (p && p.name);
+            if (name) headerParticipants.add(fixMetaEncoding(name));
+          });
+        }
+        if (Array.isArray(data.messages)) {
+          rawMessages.push(...data.messages);
+        }
+      }
+
+      const getTs = (m) => Number(m.timestamp ?? m.timestamp_ms ?? 0);
+      rawMessages.sort((a, b) => getTs(a) - getTs(b));
+
+      const cleanMessages = rawMessages.map(m => {
+        const rawUsers = Array.isArray(m.users)
+          ? m.users.map(u => fixMetaEncoding(typeof u === "string" ? u : (u && u.name) || ""))
+          : [];
+        return {
+          sender: fixMetaEncoding(m.senderName ?? m.sender_name ?? "Nieznany"),
+          timestamp: getTs(m),
+          content: fixMetaEncoding(m.text ?? m.content ?? ""),
+          isUnsent: Boolean(m.isUnsent),
+          isCallEvent: typeof m.call_duration === "number",
+          rawUsers,
+          hasActionKeywords: Boolean(m.users),
+          reactions: Array.isArray(m.reactions)
+            ? m.reactions.map(r => ({
+                actor: fixMetaEncoding(r.actor || ""),
+                reaction: fixMetaEncoding(r.reaction || "")
+              }))
+            : []
+        };
+      });
+
+      loadedThreadContext = {
+        fileCount: files.length,
+        cleanMessages,
+        headerParticipants: [...headerParticipants],
+        threadTitle
+      };
+      slideIndex = 0;
+      recomputeFromLoadedContext();
+    }
+
+    customPhrasesInput.addEventListener("input", recomputeFromLoadedContext);
+    customPhrasesInput.addEventListener("change", recomputeFromLoadedContext);
+
+    fileInput.addEventListener("change", (event) => handleFilesSelection(event.target.files));
+
+    ["dragenter", "dragover"].forEach(evName => {
+      dropzone.addEventListener(evName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(evName => {
+      dropzone.addEventListener(evName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove("drag-over");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const droppedFiles = e.dataTransfer && e.dataTransfer.files;
+      handleFilesSelection(droppedFiles);
+    });
+
+    function renderSlide() {
+      if (!currentSlides.length) return;
+      const slide = currentSlides[slideIndex];
+      const [c1, c2] = SLIDE_GRADIENTS[slideIndex % SLIDE_GRADIENTS.length];
+      wrappedScreen.style.background = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+      fixedTag.textContent = slide.tag;
+
+      progressBar.innerHTML = currentSlides
+        .map((_, idx) => {
+          const cls = idx < slideIndex ? "progress-seg done" : idx === slideIndex ? "progress-seg active" : "progress-seg";
+          return `<div class="${cls}"><div class="progress-fill"></div></div>`;
+        })
+        .join("");
+
+      const groupsHtml = (slide.groups || [])
+        .map(g => `
+          <div class="section-label">${g.label}</div>
+          <div class="stat-list">
+            ${g.rows.map(r => `
+              <div class="stat-row">
+                <span>${r.left}</span>
+                <strong>${r.right}</strong>
+              </div>
+            `).join("")}
+          </div>
+        `)
+        .join("");
+
+      const kickerHtml = slide.kicker ? `<div class="hero-kicker">${slide.kicker}</div>` : "";
+      const descHtml = slide.desc ? `<p class="slide-desc">${slide.desc}</p>` : "";
+
+      slideContent.innerHTML = `
+        <div class="slide-anim">
+          ${kickerHtml}
+          <div class="big-num">${slide.big}</div>
+          <h2 class="slide-title">${slide.title}</h2>
+          ${descHtml}
+          ${slide.extraHtml || ""}
+          ${groupsHtml}
+        </div>
+      `;
+
+      prevBtn.disabled = slideIndex === 0;
+      nextBtn.textContent = slideIndex === currentSlides.length - 1 ? "Od nowa" : "→";
+    }
+
+    function goNext() {
+      if (!currentSlides.length) return;
+      if (slideIndex < currentSlides.length - 1) {
+        slideIndex++;
+      } else {
+        slideIndex = 0;
+      }
+      renderSlide();
+    }
+
+    function goPrev() {
+      if (!currentSlides.length || slideIndex === 0) return;
+      slideIndex--;
+      renderSlide();
+    }
+
+    openWrappedBtn.addEventListener("click", () => {
+      setupScreen.style.display = "none";
+      wrappedScreen.style.display = "flex";
+      renderSlide();
+    });
+
+    backSetupBtn.addEventListener("click", () => {
+      wrappedScreen.style.display = "none";
+      setupScreen.style.display = "block";
+    });
+
+    downloadPngBtn.addEventListener("click", exportCurrentSlideToPng);
+    downloadAllBtn.addEventListener("click", exportAllSlidesToPng);
+    nextBtn.addEventListener("click", goNext);
+    prevBtn.addEventListener("click", goPrev);
+    tapRight.addEventListener("click", goNext);
+    tapLeft.addEventListener("click", goPrev);
+
+    document.addEventListener("keydown", (e) => {
+      if (wrappedScreen.style.display !== "flex") return;
+      if (e.key === "ArrowRight") goNext();
+      if (e.key === "ArrowLeft") goPrev();
+    });
+  </script>
+</body>
+</html>
