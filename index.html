@@ -1809,7 +1809,7 @@
       } else if (idx === 6) {
         h += 440 + 24;
       } else if (idx === 7 && currentSummary.dayCounts.size > 0) {
-        h += 340 + 24;
+        h += 300 + 24;
       }
 
       for (const g of slide.groups || []) {
@@ -1909,45 +1909,65 @@
           const pLeft = (currentSummary.participants[0] || "A").split(" ")[0];
           const pRight = (currentSummary.participants[1] || "B").split(" ")[0];
 
+          const leftColX = pad + 135;
+          const midColX = pad + contentW / 2;
+          const rightColX = pad + contentW - 135;
+
+          const drawCenteredX = (txt, centerX, posY) => {
+            const w = ctx.measureText(txt).width;
+            ctx.fillText(txt, centerX - w / 2, posY);
+          };
+
+          ctx.textBaseline = "middle";
           ctx.font = "700 24px system-ui, -apple-system, sans-serif";
           ctx.fillStyle = "rgba(255,255,255,0.82)";
-          ctx.fillText(pLeft.toUpperCase(), pad + 42, y + 24);
-          ctx.fillText("EMOTKA", pad + 410, y + 24);
-          ctx.fillText(pRight.toUpperCase(), pad + 755, y + 24);
-          y += 48;
+          drawCenteredX(pLeft.toUpperCase(), leftColX, y + 16);
+          drawCenteredX("EMOTKA", midColX, y + 16);
+          drawCenteredX(pRight.toUpperCase(), rightColX, y + 16);
+          y += 42;
 
+          const rowH = 108;
           for (const it of items) {
             const cL = it.byPerson.find(x => x.person === currentSummary.participants[0])?.count || 0;
             const cR = it.byPerson.find(x => x.person === currentSummary.participants[1])?.count || 0;
+
             ctx.fillStyle = "rgba(0,0,0,0.28)";
-            drawRoundRect(ctx, pad, y, contentW, 108, 24);
+            drawRoundRect(ctx, pad, y, contentW, rowH, 24);
             ctx.fill();
 
             ctx.fillStyle = "#ffffff";
             ctx.font = "700 34px system-ui, -apple-system, sans-serif";
-            ctx.fillText(`${cL}×`, pad + 46, y + 66);
-            ctx.fillText(it.label, pad + 415, y + 52);
-            ctx.fillText(`${cR}×`, pad + 760, y + 66);
+            drawCenteredX(`${cL}×`, leftColX, y + rowH / 2);
+            drawCenteredX(it.label, midColX, y + rowH / 2 - 14);
+            drawCenteredX(`${cR}×`, rightColX, y + rowH / 2);
 
             ctx.font = "400 22px system-ui, -apple-system, sans-serif";
-            ctx.fillStyle = "rgba(255,255,255,0.78)";
-            ctx.fillText(`${it.total}× (${it.reactPct}% reakcje)`, pad + 382, y + 86);
-            y += 124;
+            ctx.fillStyle = "rgba(255,255,255,0.8)";
+            drawCenteredX(`${it.total}× (${it.reactPct}% reakcje)`, midColX, y + rowH / 2 + 20);
+
+            y += rowH + 16;
           }
+          ctx.textBaseline = "top";
         } else {
+          const rowH = 96;
+          ctx.textBaseline = "middle";
           for (let i = 0; i < items.length; i++) {
             const it = items[i];
             ctx.fillStyle = "rgba(0,0,0,0.28)";
-            drawRoundRect(ctx, pad, y, contentW, 96, 24);
+            drawRoundRect(ctx, pad, y, contentW, rowH, 24);
             ctx.fill();
+
             ctx.fillStyle = "#ffffff";
             ctx.font = "700 32px system-ui, -apple-system, sans-serif";
-            ctx.fillText(`#${i + 1}  ${it.label}`, pad + 32, y + 60);
+            ctx.fillText(`#${i + 1}  ${it.label}`, pad + 32, y + rowH / 2);
+
             const rightTxt = `${it.total}× • ${it.reactPct}% reakcje`;
             const rw = ctx.measureText(rightTxt).width;
-            ctx.fillText(rightTxt, pad + contentW - 32 - rw, y + 60);
-            y += 112;
+            ctx.fillText(rightTxt, pad + contentW - 32 - rw, y + rowH / 2);
+
+            y += rowH + 16;
           }
+          ctx.textBaseline = "top";
         }
       } else if (idx === 5) {
         const cardH = 470;
@@ -2029,7 +2049,7 @@
       } else if (idx === 7) {
         const keys = [...currentSummary.dayCounts.keys()].sort();
         if (keys.length) {
-          const cardH = 340;
+          const cardH = 300;
           ctx.fillStyle = "rgba(0,0,0,0.28)";
           drawRoundRect(ctx, pad, y, contentW, cardH, 32);
           ctx.fill();
@@ -2042,8 +2062,16 @@
           const gridStart = new Date(startDate.getTime() - offsetToMonday * 86400000);
 
           const cols = 53;
-          const gap = 4;
-          const cellSize = (contentW - 64 - gap * (cols - 1)) / cols;
+          const rows = 7;
+          const gapX = 4;
+          const gapY = 5;
+          const padX = 32;
+          const padY = 36;
+          const availW = contentW - padX * 2;
+          const availH = cardH - padY * 2;
+          const cellW = (availW - gapX * (cols - 1)) / cols;
+          const cellH = (availH - gapY * (rows - 1)) / rows;
+
           let col = 0;
           let row = 0;
 
@@ -2061,16 +2089,16 @@
             ctx.fillStyle = fill;
             drawRoundRect(
               ctx,
-              pad + 32 + col * (cellSize + gap),
-              y + 42 + row * (cellSize + gap),
-              cellSize,
-              cellSize,
-              3
+              pad + padX + col * (cellW + gapX),
+              y + padY + row * (cellH + gapY),
+              cellW,
+              cellH,
+              4
             );
             ctx.fill();
 
             row++;
-            if (row >= 7) {
+            if (row >= rows) {
               row = 0;
               col++;
             }
